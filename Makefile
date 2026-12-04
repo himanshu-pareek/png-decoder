@@ -1,0 +1,75 @@
+# --- Setup Variables ---
+# FX_VERSION = 25.0.4
+# OS=linux
+# ARCH=x64
+FX_VERSION = 21.0.12
+OS = osx
+ARCH = aarch64
+# Update these URLs for your specific OS/Architecture from https://gluonhq.com/products/javafx/
+SDK_URL = https://download2.gluonhq.com/openjfx/$(FX_VERSION)/openjfx-$(FX_VERSION)_$(OS)-$(ARCH)_bin-sdk.zip
+JMODS_URL = https://download2.gluonhq.com/openjfx/$(FX_VERSION)/openjfx-$(FX_VERSION)_$(OS)-$(ARCH)_bin-jmods.zip
+
+# --- Build Variables ---
+JAVAFX_SDK = libs/javafx-sdk/lib
+JAVAFX_JMODS = libs/javafx-jmods
+MODULES = javafx.controls,jdk.httpserver,java.net.http,java.desktop
+APP_MAIN_CLASS = Demo
+APP_SRC = Demo.java
+OUT_DIR = out
+DIST_DIR = dist
+APP_NAME = Demo
+
+# Default target
+all: compile
+
+setup-app:
+	@echo "Creating libs directory..."
+	@mkdir -p libs
+	@echo "Downloading JavaFX $(FX_VERSION) SDK..."
+	curl -L $(SDK_URL) -o libs/sdk.zip
+	@echo "Downloading JavaFX $(FX_VERSION) JMODs..."
+	curl -L $(JMODS_URL) -o libs/jmods.zip
+	@echo "Extracting files..."
+	unzip -q libs/sdk.zip -d libs/
+	unzip -q libs/jmods.zip -d libs/
+	@echo "Formatting directory names..."
+	@rm -rf libs/javafx-sdk libs/javafx-jmods
+	mv libs/javafx-sdk-$(FX_VERSION) libs/javafx-sdk
+	mv libs/javafx-jmods-$(FX_VERSION) libs/javafx-jmods
+	@echo "Cleaning up zip files..."
+	rm libs/sdk.zip libs/jmods.zip
+	@echo "Setup complete! SDK and JMODs are ready in the libs/ directory."
+
+compile-app:
+	@mkdir -p $(OUT_DIR)
+	javac -d $(OUT_DIR) --module-path $(JAVAFX_SDK) --add-modules $(MODULES) -cp $(OUT_DIR) $(APP_SRC)
+
+run-app: compile-app
+	java --module-path $(JAVAFX_SDK) --add-modules $(MODULES) -cp $(OUT_DIR) $(APP_MAIN_CLASS)
+
+jar-app: compile-app
+	jar cfe $(OUT_DIR)/$(APP_MAIN_CLASS).jar $(APP_MAIN_CLASS) -C $(OUT_DIR) .
+
+dist-app: jar-app
+	@echo "Creating native distribution in $(DIST_DIR)..."
+	@mkdir -p $(DIST_DIR)
+	jpackage \
+	  --type app-image \
+	  --name $(APP_NAME) \
+	  --input $(OUT_DIR) \
+	  --main-jar $(APP_MAIN_CLASS).jar \
+	  --main-class $(APP_MAIN_CLASS) \
+	  --module-path $(JAVAFX_JMODS) \
+	  --add-modules $(MODULES) \
+	  --dest $(DIST_DIR)
+	@echo "Done! Check the $(DIST_DIR) directory."
+
+clean:
+	rm -rf $(OUT_DIR) $(DIST_DIR)
+
+png: PNGReader.class
+	java PNGReader
+
+PNGReader.class: PNGReader.java
+	javac PNGReader.java
+
