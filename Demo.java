@@ -48,10 +48,6 @@ public class Demo extends Application {
         stage.show();
     }
 
-    private int toIntArgb(int a, int r, int g, int b) {
-	return a << 24 | r << 16 | g << 8 | b;
-    }
-
     public static void main(String[] args) {
         launch(args);
     }
