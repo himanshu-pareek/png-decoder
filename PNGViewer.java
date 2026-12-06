@@ -14,7 +14,7 @@ import javafx.stage.Stage;
    Wikipedia Article: https://en.wikipedia.org/wiki/PNG
    w3.org entry: https://www.w3.org/TR/png/
  */
-public class PNGReader extends Application {
+public class PNGViewer extends Application {
 
     private Stage stage;
     private PixelWriter pixelWriter;
