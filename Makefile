@@ -70,12 +70,15 @@ clean:
 png-reader: out/PNGReader.class out/PNGDecoder.class
 	java --module-path $(JAVAFX_SDK) --add-modules $(MODULES) -cp $(OUT_DIR) PNGReader
 
-out/PNGReader.class: out/PNGDecoder.class PNGReader.java
+out/PNGReader.class: out/PNGDecoder.class out/PixelData.class PNGReader.java
 	@mkdir -p $(OUT_DIR)
 	javac -d $(OUT_DIR) --module-path $(JAVAFX_SDK) --add-modules $(MODULES) -cp $(OUT_DIR) PNGReader.java
 
-out/PNGDecoder.class: PNGDecoder.java out/ImageHeader.class
+out/PNGDecoder.class: PNGDecoder.java out/ImageHeader.class out/PixelData.class
 	javac -d $(OUT_DIR) -cp $(OUT_DIR) PNGDecoder.java
 
 out/ImageHeader.class: ImageHeader.java
 	javac -d $(OUT_DIR) ImageHeader.java
+
+out/PixelData.class: PixelData.java
+	javac -d $(OUT_DIR) PixelData.java
