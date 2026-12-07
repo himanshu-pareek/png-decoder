@@ -4,6 +4,9 @@ import java.io.InputStream;
 
 import java.util.Arrays;
 import java.util.Random;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 
 import java.util.function.Consumer;
 
@@ -18,9 +21,9 @@ public class PNGDecoder {
 
     private ImageHeader imageHeader;
     private Consumer<ImageHeader> headerConsumer;
-    private Consumer<PixelData> dataConsumer;
+    private Consumer<Collection<PixelData>> dataConsumer;
 
-    public PNGDecoder(String inputPath, Consumer<ImageHeader> headerConsumer, Consumer<PixelData> dataConsumer) {
+    public PNGDecoder(String inputPath, Consumer<ImageHeader> headerConsumer, Consumer<Collection<PixelData>> dataConsumer) {
         this.inputPath = inputPath;
 	this.headerConsumer = headerConsumer;
 	this.dataConsumer = dataConsumer;
@@ -52,11 +55,11 @@ public class PNGDecoder {
 		    break;
 		}
 		process(chunk);
-		try {
-		    Thread.sleep(rand.nextInt(0, 100));
-		} catch (InterruptedException e) {
-		    throw new RuntimeException(e);
-		}
+		// try {
+		//     Thread.sleep(rand.nextInt(0, 100));
+		// } catch (InterruptedException e) {
+		//     throw new RuntimeException(e);
+		// }
 	    }
 	}
     }
@@ -137,7 +140,7 @@ public class PNGDecoder {
                         previousScanline
                     );
 
-                    displayScanline(scanlineNo, currentScanline);
+                    processScanline(scanlineNo, currentScanline);
 
                     copyBytesTo(
                         previousScanline,
@@ -155,10 +158,10 @@ public class PNGDecoder {
         }
     }
 
-    private void displayScanline(int scanlineNo, byte[] scanline) {
+    private void processScanline(int scanlineNo, byte[] scanline) {
         switch (this.imageHeader.colorType()) {
             case 2: // RGB
-                displayTrueColorScanline(scanlineNo, scanline);
+                processTrueColorScanline(scanlineNo, scanline);
                 break;
             default:
                 throw new RuntimeException(
@@ -167,14 +170,16 @@ public class PNGDecoder {
         }
     }
 
-    private void displayTrueColorScanline(
+    private void processTrueColorScanline(
         int scanlineNo,
         byte[] scanline
     ) {
         if (imageHeader.interlaceMethod() == 0) {
-                for (int i = 0; i < scanline.length; i += 3) {
-		    this.dataConsumer.accept(new PixelData(new PixelPosition(i / 3, scanlineNo), new PixelColor(0xFF & scanline[i], 0xFF & scanline[i + 1], 0xFF & scanline[i + 2], 255)));
-                }
+	    List<PixelData> pixels = new ArrayList<>();
+	    for (int i = 0; i < scanline.length; i += 3) {
+		pixels.add(new PixelData(new PixelPosition(i / 3, scanlineNo), new PixelColor(0xFF & scanline[i], 0xFF & scanline[i + 1], 0xFF & scanline[i + 2], 255)));
+	    }
+	    this.dataConsumer.accept(pixels);
         } else {
             throw new RuntimeException(
                 "Unsupported interlace method: " + imageHeader.interlaceMethod()

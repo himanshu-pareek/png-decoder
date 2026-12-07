@@ -1,5 +1,8 @@
 import java.io.FileNotFoundException;
 import java.io.IOException;
+
+import java.util.Collection;
+
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.Scene;
@@ -43,18 +46,20 @@ public class PNGViewer extends Application {
 	    });
     }
 
-    private void processPixelData(PixelData pixel) {
+    private void processPixels(Collection<PixelData> pixels) {
 	Platform.runLater(() -> {
-	this.pixelWriter.setColor(
-				  pixel.position().x(),
-				  pixel.position().y(),
-				  Color.rgb(
-					    pixel.color().r(),
-					    pixel.color().g(),
-					    pixel.color().b(),
-					    pixel.color().a() / 255.0
-					    )
-				  );
+		for (PixelData pixel: pixels) {
+		    this.pixelWriter.setColor(
+					      pixel.position().x(),
+					      pixel.position().y(),
+					      Color.rgb(
+							pixel.color().r(),
+							pixel.color().g(),
+							pixel.color().b(),
+							pixel.color().a() / 255.0
+							)
+					      );
+		}
 	    });
     }
 
@@ -68,7 +73,7 @@ public class PNGViewer extends Application {
 
         new Thread(() -> {
 		try {
-		    new PNGDecoder(imagePath, this::processImageHeader, this::processPixelData).decode();
+		    new PNGDecoder(imagePath, this::processImageHeader, this::processPixels).decode();
 		} catch (IOException e) {
 		    throw new RuntimeException(e);
 		}
