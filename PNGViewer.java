@@ -1,4 +1,3 @@
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.Collection;
 import javafx.application.Application;
@@ -12,14 +11,13 @@ import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
 /**
- * Wikipedia Article: https://en.wikipedia.org/wiki/PNG
- * w3.org entry: https://www.w3.org/TR/png/
+ * Wikipedia Article: <a href="https://en.wikipedia.org/wiki/PNG">PNG - Wikipedia</a>
+ * w3.org entry: <a href="https://www.w3.org/TR/png/">PNG - W3</a>
  */
 public class PNGViewer extends Application {
 
   private Stage stage;
   private PixelWriter pixelWriter;
-  private ImageHeader imageHeader;
 
   private void processImageHeader(ImageHeader imageHeader) {
     System.out.println("--------- Image Header ----------");
@@ -39,9 +37,7 @@ public class PNGViewer extends Application {
 
     this.pixelWriter = pw;
 
-    Platform.runLater(() -> {
-      this.stage.setScene(scene);
-    });
+    Platform.runLater(() -> this.stage.setScene(scene));
   }
 
   private void processPixels(Collection<PixelData> pixels) {
@@ -62,7 +58,7 @@ public class PNGViewer extends Application {
   }
 
   @Override
-  public void start(Stage stage) throws FileNotFoundException, IOException {
+  public void start(Stage stage) throws IOException {
     String imagePath = "hut.png";
     stage.setTitle(imagePath + " - Sample PNG Reader");
     stage.show();

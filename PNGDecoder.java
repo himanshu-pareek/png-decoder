@@ -6,8 +6,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
-import java.util.Random;
-
 import java.util.function.Consumer;
 
 import java.util.zip.DataFormatException;
@@ -20,8 +18,8 @@ public class PNGDecoder {
   private byte[] currentScanlineFiltered;
 
   private ImageHeader imageHeader;
-  private Consumer<ImageHeader> headerConsumer;
-  private Consumer<Collection<PixelData>> dataConsumer;
+  private final Consumer<ImageHeader> headerConsumer;
+  private final Consumer<Collection<PixelData>> dataConsumer;
 
   public PNGDecoder(String inputPath, Consumer<ImageHeader> headerConsumer,
                     Consumer<Collection<PixelData>> dataConsumer) {
@@ -48,19 +46,12 @@ public class PNGDecoder {
       this.currentScanlineFiltered = new byte[imageHeader.filteredScanlineLength()];
       // Execute the background image fetching task
 
-      Random rand = new Random();
-
       while (true) {
         Chunk chunk = readChunk(f);
         if (chunk == null) {
           break;
         }
         process(chunk);
-        // try {
-        //     Thread.sleep(rand.nextInt(0, 100));
-        // } catch (InterruptedException e) {
-        //     throw new RuntimeException(e);
-        // }
       }
     }
   }
@@ -103,9 +94,10 @@ public class PNGDecoder {
   }
 
   private void processtIMEChunk(Chunk chunk) {
+    System.out.println("tIME: " + chunk);
   }
 
-  private Inflater decompresser;
+  private Inflater inflater;
   private int countFSL = 0;
   private int scanlineNo = 0;
 
@@ -113,15 +105,13 @@ public class PNGDecoder {
     if (chunk.data().length == 0) {
       return;
     }
-    if (decompresser == null) {
-      decompresser = new Inflater();
+    if (inflater == null) {
+      inflater = new Inflater();
     }
-    decompresser.setInput(chunk.data());
-    // System.out.println("chunk size: " + chunk.data().length);
-    byte[] filteredScanLine = new byte[1000];
-    while (!decompresser.needsInput() && !decompresser.finished()) {
+    inflater.setInput(chunk.data());
+    while (!inflater.needsInput() && !inflater.finished()) {
       try {
-        int count = decompresser.inflate(
+        int count = inflater.inflate(
             currentScanlineFiltered,
             countFSL,
             currentScanlineFiltered.length - countFSL
@@ -161,14 +151,12 @@ public class PNGDecoder {
   }
 
   private void processScanline(int scanlineNo, byte[] scanline) {
-    switch (this.imageHeader.colorType()) {
-      case 2: // RGB
-        processTrueColorScanline(scanlineNo, scanline);
-        break;
-      default:
-        throw new RuntimeException(
-            "Unsupported colortype: " + imageHeader.colorType()
-        );
+    if (this.imageHeader.colorType() == 2) { // RGB
+      processTrueColorScanline(scanlineNo, scanline);
+    } else {
+      throw new RuntimeException(
+          "Unsupported colortype: " + imageHeader.colorType()
+      );
     }
   }
 
@@ -231,14 +219,12 @@ public class PNGDecoder {
   }
 
   private void copyBytesTo(byte[] target, byte[] source, int start, int end) {
-    for (int i = start; i < end; ++i) {
-      target[i - start] = source[i];
-    }
+    if (end - start >= 0) System.arraycopy(source, start, target, 0, end - start);
   }
 
   private void processIENDChunk(Chunk chunk) {
     System.out.println("END: " + chunk);
-    this.decompresser.end();
+    this.inflater.end();
   }
 
   // Returns null if nothing remains to read
