@@ -1,7 +1,10 @@
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -35,6 +38,7 @@ public class PNGDecoder {
       // Signature
       expect(f, new int[] {0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A});
       Chunk headerChunk = readChunk(f);
+      assert headerChunk != null;
       assertTrue(
           headerChunk.type().equals("IHDR"),
           "First chunk must be of type IHDR"
@@ -318,11 +322,20 @@ public class PNGDecoder {
     return new String(buf);
   }
 
-  private int toInt(byte[] buf) {
+  private static void putIMG(byte[] bytes) {
+    if ("IMG".length() > bytes.length) {
+      throw new IllegalArgumentException("bytes not big enough");
+    }
+    for (int i = 0; i < "IMG".length(); i++) {
+      bytes[i] = (byte) "IMG".charAt(i);
+    }
+  }
+
+  private static int toInt(byte[] buf) {
     return toInt(buf, 0, buf.length);
   }
 
-  private int toInt(byte[] buf, int start, int end) {
+  private static int toInt(byte[] buf, int start, int end) {
     int size = end - start;
     assertTrue(size <= 4);
     int result = 0;
@@ -330,6 +343,16 @@ public class PNGDecoder {
       result |= (buf[i] & 0xFF) << shift;
     }
     return result;
+  }
+
+  private static void putInt(byte[] buf, int number, int start) {
+    if (start + 4 > buf.length) {
+      throw new IllegalArgumentException("buffer not big enough");
+    }
+    for (int i = start + 3; i >= start; i--) {
+      buf[i] = (byte)(0xFF & number);
+      number = number >> 8;
+    }
   }
 
   private void expect(InputStream is, int[] expected) throws IOException {
@@ -352,11 +375,11 @@ public class PNGDecoder {
     assertSame(expected, buf);
   }
 
-  private void assertTrue(boolean assertion) {
+  private static void assertTrue(boolean assertion) {
     assertTrue(assertion, "Assertion failed");
   }
 
-  private void assertTrue(boolean assertion, String message) {
+  private static void assertTrue(boolean assertion, String message) {
     if (!assertion) {
       throw new IllegalArgumentException(message);
     }
@@ -380,8 +403,64 @@ public class PNGDecoder {
 
   public static void main(String[] args) throws IOException {
     String inputPath = args[0];
-    new PNGDecoder(inputPath, System.out::println, d -> {
-    }).decode();
+    String outputPath = args[1];
+    new PNGDecoder(
+        inputPath,
+        h -> processHeader(outputPath, h),
+        d -> processData(outputPath, d)
+    ).decode();
+  }
+
+  private static void processHeader(String outputPath, ImageHeader header) {
+    var signature = imgSignature(header);
+    System.out.println("IMG signature: " + Arrays.toString(signature));
+    try {
+      Files.write(
+          Paths.get(outputPath),
+          signature,
+          StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING
+      );
+      Files.write(
+          Paths.get(outputPath),
+          new byte[4 * header.width() * header.height()],
+          StandardOpenOption.APPEND
+      );
+    } catch (IOException e) {
+      throw new RuntimeException(e);
+    }
+  }
+
+  private static void processData(String outputPath, Collection<PixelData> pixels) {
+    Path output = Paths.get(outputPath);
+    if (Files.exists(output) && Files.isRegularFile(output)) {
+      try {
+        byte[] fileData = Files.readAllBytes(output);
+        int width = toInt(fileData, 3, 7);
+        for (PixelData pixel: pixels) {
+          int start = 13 + 4 * (pixel.position().y() * width + pixel.position().x());
+          fileData[start] = (byte) pixel.color().r();
+          fileData[start + 1] = (byte) pixel.color().g();
+          fileData[start + 2] = (byte) pixel.color().b();
+          fileData[start + 3] = (byte) pixel.color().a();
+        }
+        Files.write(output, fileData, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
+      } catch (IOException e) {
+        throw new RuntimeException(e);
+      }
+    }
+  }
+
+  private static byte[] imgSignature(ImageHeader imageHeader) {
+    // ['I', 'M', 'G', W3, W2, W1, W0, H3, H2, H1, H0, CR, LF]
+    int width = imageHeader.width();
+    int height = imageHeader.height();
+    byte[] signature = new byte[13];
+    putIMG(signature);
+    putInt(signature, width, 3);
+    putInt(signature, height, 7);
+    signature[11] = 0x0D; // CR
+    signature[12] = 0x0A; // LF
+    return signature;
   }
 }
 
