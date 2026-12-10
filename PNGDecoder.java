@@ -15,7 +15,7 @@ import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
 
 public class PNGDecoder {
-  private final String inputPath;
+  private final InputStream input;
   private int currentPosition;
   private byte[] previousScanline;
   private byte[] currentScanlineFiltered;
@@ -24,39 +24,36 @@ public class PNGDecoder {
   private final Consumer<ImageHeader> headerConsumer;
   private final Consumer<Collection<PixelData>> dataConsumer;
 
-  public PNGDecoder(String inputPath, Consumer<ImageHeader> headerConsumer,
+  public PNGDecoder(InputStream input, Consumer<ImageHeader> headerConsumer,
                     Consumer<Collection<PixelData>> dataConsumer) {
-    this.inputPath = inputPath;
+    this.input = input;
     this.headerConsumer = headerConsumer;
     this.dataConsumer = dataConsumer;
     this.currentPosition = 0;
   }
 
   public void decode() throws IOException {
-    System.out.printf("Decoding %s...\n", inputPath);
-    try (var f = new FileInputStream(inputPath)) {
-      // Signature
-      expect(f, new int[] {0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A});
-      Chunk headerChunk = readChunk(f);
-      assert headerChunk != null;
-      assertTrue(
-          headerChunk.type().equals("IHDR"),
-          "First chunk must be of type IHDR"
-      );
-      imageHeader = processIHDRChunk(headerChunk);
-      headerConsumer.accept(imageHeader);
+    // Signature
+    expect(input, new int[] {0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A});
+    Chunk headerChunk = readChunk(input);
+    assert headerChunk != null;
+    assertTrue(
+        headerChunk.type().equals("IHDR"),
+        "First chunk must be of type IHDR"
+    );
+    imageHeader = processIHDRChunk(headerChunk);
+    headerConsumer.accept(imageHeader);
 
-      this.previousScanline = new byte[imageHeader.scanlineLength()];
-      this.currentScanlineFiltered = new byte[imageHeader.filteredScanlineLength()];
-      // Execute the background image fetching task
+    this.previousScanline = new byte[imageHeader.scanlineLength()];
+    this.currentScanlineFiltered = new byte[imageHeader.filteredScanlineLength()];
+    // Execute the background image fetching task
 
-      while (true) {
-        Chunk chunk = readChunk(f);
-        if (chunk == null) {
-          break;
-        }
-        process(chunk);
+    while (true) {
+      Chunk chunk = readChunk(input);
+      if (chunk == null) {
+        break;
       }
+      process(chunk);
     }
   }
 
@@ -239,16 +236,17 @@ public class PNGDecoder {
     }
     String chunkType = readString(is, 4);
     byte[] chunkBuf = new byte[chunkLen];
-    if (is.read(chunkBuf) != chunkLen) {
-      throw new RuntimeException(
-          String.format(
-              "Expected %d bytes at offset %d",
-              chunkLen,
-              this.currentPosition
-          )
-      );
+    byte[] buf = new byte[4 * 1024];
+    int index = 0;
+    while (index < chunkBuf.length) {
+      int read = is.read(buf, 0, Math.min(buf.length, chunkBuf.length - index));
+      if (read <= 0) {
+        throw new RuntimeException("Unexpected end of file");
+      }
+      System.arraycopy(buf, 0, chunkBuf, index, read);
+      index += read;
+      currentPosition += read;
     }
-    this.currentPosition += chunkBuf.length;
     byte[] chunkChecksum = new byte[4];
     if (is.read(chunkChecksum) != 4) {
       throw new RuntimeException(
@@ -405,7 +403,7 @@ public class PNGDecoder {
     String inputPath = args[0];
     String outputPath = args[1];
     new PNGDecoder(
-        inputPath,
+        new FileInputStream(inputPath),
         h -> processHeader(outputPath, h),
         d -> processData(outputPath, d)
     ).decode();

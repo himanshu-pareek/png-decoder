@@ -1,4 +1,11 @@
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.Collection;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -59,18 +66,29 @@ public class PNGViewer extends Application {
 
   @Override
   public void start(Stage stage) throws IOException {
-    String imagePath = "hut.png";
-    stage.setTitle(imagePath + " - Sample PNG Reader");
+    // String imagePath = "sample-photo-1920x1080.png";
+    String imageUrl = "https://samplelib.com/png/sample-photo-3840x2160.png";
+    stage.setTitle(imageUrl + " - Sample PNG Reader");
     stage.show();
 
     this.stage = stage;
 
     new Thread(() -> {
-      try {
-        new PNGDecoder(imagePath, this::processImageHeader, this::processPixels).decode();
-      } catch (IOException e) {
+      HttpRequest request = HttpRequest.newBuilder()
+          .uri(URI.create(imageUrl))
+          .GET()
+          .build();
+      try (HttpClient client = HttpClient.newBuilder().build();
+           InputStream in = client.send(request, HttpResponse.BodyHandlers.ofInputStream()).body()) {
+        new PNGDecoder(in, this::processImageHeader, this::processPixels).decode();
+      } catch (IOException | InterruptedException e) {
         throw new RuntimeException(e);
       }
+//      try {
+//        new PNGDecoder(new FileInputStream(imagePath), this::processImageHeader, this::processPixels).decode();
+//      } catch (IOException e) {
+//        throw new RuntimeException(e);
+//      }
     }).start();
   }
 
