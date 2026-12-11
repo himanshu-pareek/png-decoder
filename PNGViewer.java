@@ -66,34 +66,58 @@ public class PNGViewer extends Application {
 
   @Override
   public void start(Stage stage) throws IOException {
-    // String imagePath = "sample-photo-1920x1080.png";
-    String imageUrl = "https://samplelib.com/png/sample-photo-3840x2160.png";
-    stage.setTitle(imageUrl + " - Sample PNG Reader");
+    stage.setTitle(imagePath + " - Sample PNG Reader");
     stage.show();
 
     this.stage = stage;
 
     new Thread(() -> {
-      HttpRequest request = HttpRequest.newBuilder()
-          .uri(URI.create(imageUrl))
-          .GET()
-          .build();
-      try (HttpClient client = HttpClient.newBuilder().build();
-           InputStream in = client.send(request, HttpResponse.BodyHandlers.ofInputStream()).body()) {
-        new PNGDecoder(in, this::processImageHeader, this::processPixels).decode();
-      } catch (IOException | InterruptedException e) {
-        throw new RuntimeException(e);
+      if (imagePath.startsWith("https://")) {
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create(imagePath))
+            .GET()
+            .build();
+        try (HttpClient client = HttpClient.newBuilder().build();
+             InputStream in = client.send(request, HttpResponse.BodyHandlers.ofInputStream())
+                 .body()) {
+          new PNGDecoder(in, this::processImageHeader, this::processPixels).decode();
+        } catch (IOException | InterruptedException e) {
+          throw new RuntimeException(e);
+        }
+      } else {
+        try {
+          new PNGDecoder(new FileInputStream(imagePath), this::processImageHeader,
+              this::processPixels).decode();
+        } catch (IOException e) {
+          throw new RuntimeException(e);
+        }
       }
-//      try {
-//        new PNGDecoder(new FileInputStream(imagePath), this::processImageHeader, this::processPixels).decode();
-//      } catch (IOException e) {
-//        throw new RuntimeException(e);
-//      }
     }).start();
   }
 
   public static void main(String[] args) {
+    if (args.length < 1) {
+      usage();
+      System.exit(1);
+    }
+    imagePath = args[0];
+    if (imagePath == null || imagePath.isBlank()) {
+      usage();
+      System.err.println("<image-path> must not be blank");
+      System.exit(1);
+    }
     launch(args);
+  }
+
+  private static String imagePath;
+
+  private static void usage() {
+    System.out.println("""
+        Usage: java PNGViewer <image-path>
+          <image-path> is a non-blank path/url of a PNG image
+        Ex: java PNGViewer ~/Downloads/my-image.png
+            java PNGViewer https://somewebsite.org/image.png
+        """);
   }
 }
 

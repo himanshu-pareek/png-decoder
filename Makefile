@@ -68,7 +68,7 @@ clean:
 	rm -rf $(OUT_DIR) $(DIST_DIR)
 
 png-viewer: out/PNGViewer.class out/PNGDecoder.class
-	java --module-path $(JAVAFX_SDK) --add-modules $(MODULES) -cp $(OUT_DIR) PNGViewer
+	java --module-path $(JAVAFX_SDK) --add-modules $(MODULES) -cp $(OUT_DIR) PNGViewer $(ARGS)
 
 png-decoder: out/PNGDecoder.class
 	java -cp $(OUT_DIR) PNGDecoder $(ARGS)
