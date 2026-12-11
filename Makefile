@@ -85,3 +85,9 @@ out/ImageHeader.class: ImageHeader.java
 
 out/PixelData.class: PixelData.java
 	javac -d $(OUT_DIR) PixelData.java
+
+png2img: out/PNG2IMG.class
+	java -cp $(OUT_DIR) PNG2IMG $(ARGS)
+
+out/PNG2IMG.class: PNG2IMG.java out/PNGDecoder.class out/ImageHeader.class out/PixelData.class
+	javac -d $(OUT_DIR) PNG2IMG.java

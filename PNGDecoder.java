@@ -91,7 +91,6 @@ public class PNGDecoder {
         pPUY,
         unit == 1 ? PixelUnitSpecifier.METER : PixelUnitSpecifier.UNKNOWN
     );
-    System.out.println("ppd: " + ppd);
   }
 
   private void processtIMEChunk(Chunk chunk) {
@@ -320,15 +319,6 @@ public class PNGDecoder {
     return new String(buf);
   }
 
-  private static void putIMG(byte[] bytes) {
-    if ("IMG".length() > bytes.length) {
-      throw new IllegalArgumentException("bytes not big enough");
-    }
-    for (int i = 0; i < "IMG".length(); i++) {
-      bytes[i] = (byte) "IMG".charAt(i);
-    }
-  }
-
   private static int toInt(byte[] buf) {
     return toInt(buf, 0, buf.length);
   }
@@ -341,16 +331,6 @@ public class PNGDecoder {
       result |= (buf[i] & 0xFF) << shift;
     }
     return result;
-  }
-
-  private static void putInt(byte[] buf, int number, int start) {
-    if (start + 4 > buf.length) {
-      throw new IllegalArgumentException("buffer not big enough");
-    }
-    for (int i = start + 3; i >= start; i--) {
-      buf[i] = (byte)(0xFF & number);
-      number = number >> 8;
-    }
   }
 
   private void expect(InputStream is, int[] expected) throws IOException {
@@ -397,68 +377,6 @@ public class PNGDecoder {
       }
       ++this.currentPosition;
     }
-  }
-
-  public static void main(String[] args) throws IOException {
-    String inputPath = args[0];
-    String outputPath = args[1];
-    new PNGDecoder(
-        new FileInputStream(inputPath),
-        h -> processHeader(outputPath, h),
-        d -> processData(outputPath, d)
-    ).decode();
-  }
-
-  private static void processHeader(String outputPath, ImageHeader header) {
-    var signature = imgSignature(header);
-    System.out.println("IMG signature: " + Arrays.toString(signature));
-    try {
-      Files.write(
-          Paths.get(outputPath),
-          signature,
-          StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING
-      );
-      Files.write(
-          Paths.get(outputPath),
-          new byte[4 * header.width() * header.height()],
-          StandardOpenOption.APPEND
-      );
-    } catch (IOException e) {
-      throw new RuntimeException(e);
-    }
-  }
-
-  private static void processData(String outputPath, Collection<PixelData> pixels) {
-    Path output = Paths.get(outputPath);
-    if (Files.exists(output) && Files.isRegularFile(output)) {
-      try {
-        byte[] fileData = Files.readAllBytes(output);
-        int width = toInt(fileData, 3, 7);
-        for (PixelData pixel: pixels) {
-          int start = 13 + 4 * (pixel.position().y() * width + pixel.position().x());
-          fileData[start] = (byte) pixel.color().r();
-          fileData[start + 1] = (byte) pixel.color().g();
-          fileData[start + 2] = (byte) pixel.color().b();
-          fileData[start + 3] = (byte) pixel.color().a();
-        }
-        Files.write(output, fileData, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
-      } catch (IOException e) {
-        throw new RuntimeException(e);
-      }
-    }
-  }
-
-  private static byte[] imgSignature(ImageHeader imageHeader) {
-    // ['I', 'M', 'G', W3, W2, W1, W0, H3, H2, H1, H0, CR, LF]
-    int width = imageHeader.width();
-    int height = imageHeader.height();
-    byte[] signature = new byte[13];
-    putIMG(signature);
-    putInt(signature, width, 3);
-    putInt(signature, height, 7);
-    signature[11] = 0x0D; // CR
-    signature[12] = 0x0A; // LF
-    return signature;
   }
 }
 
