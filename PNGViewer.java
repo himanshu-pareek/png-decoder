@@ -72,26 +72,13 @@ public class PNGViewer extends Application {
     this.stage = stage;
 
     new Thread(() -> {
-      if (imagePath.startsWith("https://")) {
-        HttpRequest request = HttpRequest.newBuilder()
-            .uri(URI.create(imagePath))
-            .GET()
-            .build();
-        try (HttpClient client = HttpClient.newBuilder().build();
-             InputStream in = client.send(request, HttpResponse.BodyHandlers.ofInputStream())
-                 .body()) {
-          new PNGDecoder(in, this::processImageHeader, this::processPixels).decode();
-        } catch (IOException | InterruptedException e) {
-          throw new RuntimeException(e);
-        }
-      } else {
+      Util.consumeFile(imagePath, in -> {
         try {
-          new PNGDecoder(new FileInputStream(imagePath), this::processImageHeader,
-              this::processPixels).decode();
+          new PNGDecoder(in, this::processImageHeader, this::processPixels).decode();
         } catch (IOException e) {
           throw new RuntimeException(e);
         }
-      }
+      });
     }).start();
   }
 

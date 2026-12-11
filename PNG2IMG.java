@@ -17,11 +17,17 @@ public class PNG2IMG {
 
   private void convert() throws IOException {
     System.out.printf("%s -> %s\n", inputPath, outputPath);
-    new PNGDecoder(
-        new FileInputStream(inputPath),
-        h -> processHeader(outputPath, h),
-        d -> processData(outputPath, d)
-    ).decode();
+    Util.consumeFile(this.inputPath, in -> {
+      try {
+        new PNGDecoder(
+          in,
+          h -> processHeader(outputPath, h),
+          d -> processData(outputPath, d)
+        ).decode();
+      } catch (IOException e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static void processHeader(String outputPath, ImageHeader header) {
