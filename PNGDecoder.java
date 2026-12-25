@@ -15,7 +15,7 @@ public class PNGDecoder {
   private byte[] previousScanline;
   private byte[] currentScanlineFiltered;
 
-  private ImageHeader imageHeader;
+  private PNGImageHeader imageHeader;
   private final Consumer<ImageHeader> headerConsumer;
   private final Consumer<Collection<PixelData>> dataConsumer;
 
@@ -37,7 +37,7 @@ public class PNGDecoder {
         "First chunk must be of type IHDR"
     );
     imageHeader = processIHDRChunk(headerChunk);
-    headerConsumer.accept(imageHeader);
+    headerConsumer.accept(imageHeader.forReference());
 
     this.previousScanline = new byte[imageHeader.scanlineLength()];
     this.currentScanlineFiltered = new byte[imageHeader.filteredScanlineLength()];
@@ -255,7 +255,7 @@ public class PNGDecoder {
     return new Chunk(chunkType, chunkBuf, chunkChecksum);
   }
 
-  private ImageHeader processIHDRChunk(Chunk chunk) {
+  private PNGImageHeader processIHDRChunk(Chunk chunk) {
     assertTrue(chunk.data().length == 13);
     int width = toInt(chunk.data(), 0, 4);
     int height = toInt(chunk.data(), 4, 8);
@@ -264,7 +264,7 @@ public class PNGDecoder {
     int compressionMethod = toInt(chunk.data(), 10, 11);
     int filterMethod = toInt(chunk.data(), 11, 12);
     int interlaceMethod = toInt(chunk.data(), 12, 13);
-    return new ImageHeader(
+    return new PNGImageHeader(
         width,
         height,
         bitDepth,

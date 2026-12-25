@@ -77,8 +77,11 @@ out/PNGViewer.class: out/PNGDecoder.class out/PixelData.class out/Util.class PNG
 	@mkdir -p $(OUT_DIR)
 	javac -d $(OUT_DIR) --module-path $(JAVAFX_SDK) --add-modules $(MODULES) -cp $(OUT_DIR) PNGViewer.java
 
-out/PNGDecoder.class: PNGDecoder.java out/ImageHeader.class out/PixelData.class
+out/PNGDecoder.class: PNGDecoder.java out/ImageHeader.class out/PixelData.class out/PNGImageHeader.class
 	javac -d $(OUT_DIR) -cp $(OUT_DIR) PNGDecoder.java
+
+out/PNGImageHeader.class: PNGImageHeader.java out/ImageHeader.class
+	javac -d $(OUT_DIR) PNGImageHeader.java
 
 out/ImageHeader.class: ImageHeader.java
 	javac -d $(OUT_DIR) ImageHeader.java
@@ -94,3 +97,12 @@ out/PNG2IMG.class: PNG2IMG.java out/PNGDecoder.class out/ImageHeader.class out/P
 
 out/Util.class: Util.java
 	javac -d $(OUT_DIR) Util.java
+
+img2png: out/IMG2PNG.class
+	java -cp $(OUT_DIR) IMG2PNG $(ARGS)
+
+out/IMG2PNG.class: IMG2PNG.java out/PNGEncoder.class out/Util.class
+	javac -d $(OUT_DIR) IMG2PNG.java
+
+out/PNGEncoder.class: PNGEncoder.java
+	javac -d $(OUT_DIR) PNGEncoder.java
