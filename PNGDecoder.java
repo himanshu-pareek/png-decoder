@@ -11,7 +11,6 @@ import java.util.zip.Inflater;
 
 public class PNGDecoder {
   private final InputStream input;
-  private int currentPosition;
   private byte[] previousScanline;
   private byte[] currentScanlineFiltered;
 
@@ -24,7 +23,6 @@ public class PNGDecoder {
     this.input = input;
     this.headerConsumer = headerConsumer;
     this.dataConsumer = dataConsumer;
-    this.currentPosition = 0;
   }
 
   public void decode() throws IOException {
@@ -49,6 +47,9 @@ public class PNGDecoder {
         break;
       }
       process(chunk);
+      if (chunk.type().equals("IEND")) {
+          break;
+      }
     }
   }
 
@@ -222,7 +223,6 @@ public class PNGDecoder {
     this.inflater.end();
   }
 
-    // Returns null if nothing remains to read
     private Chunk readChunk(InputStream is) throws IOException {
         int len = Util.readInt(is, 4);
         String type = Util.readString(is, 4);

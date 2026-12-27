@@ -59,6 +59,16 @@ public class Util {
         return result;
     }
 
+    static void putInt(byte[] buf, int number, int start, int end) {
+        int len = end - start;
+        assertTrue(len > 0);
+        assertTrue(len <= 4);
+        for (int i = end - 1; i >= start; i--) {
+            buf[i] = (byte)(0xFF & number);
+            number = number >> 8;
+        }
+    }
+
     static byte[] readBytes(InputStream is, int n) throws IOException {
         byte[] result = new byte[n];
         int index = 0;

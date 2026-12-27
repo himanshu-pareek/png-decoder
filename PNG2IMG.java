@@ -31,13 +31,17 @@ public class PNG2IMG {
   }
 
   private static void processHeader(String outputPath, ImageHeader header) {
-    var signature = imgSignature(header);
     try {
       Path output = Paths.get(outputPath);
       Files.write(
           output,
-          signature,
+          imgSignature(),
           StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING
+      );
+      Files.write(
+          output,
+          header.toBytes(),
+          StandardOpenOption.APPEND
       );
       Files.write(
           output,
@@ -54,9 +58,9 @@ public class PNG2IMG {
     if (Files.exists(output) && Files.isRegularFile(output)) {
       try {
         byte[] fileData = Files.readAllBytes(output);
-        int width = toInt(fileData, 3, 7);
+        int width = Util.toInt(fileData, 5, 5 + 4);
         for (PixelData pixel: pixels) {
-          int start = 13 + 4 * (pixel.position().y() * width + pixel.position().x());
+          int start = 18 + 4 * (pixel.position().y() * width + pixel.position().x());
           fileData[start] = (byte) pixel.color().r();
           fileData[start + 1] = (byte) pixel.color().g();
           fileData[start + 2] = (byte) pixel.color().b();
@@ -69,48 +73,10 @@ public class PNG2IMG {
     }
   }
 
-  private static int toInt(byte[] buf, int start, int end) {
-    int size = end - start;
-    assertTrue(size <= 4, "Int must have 4 bytes");
-    int result = 0;
-    for (int i = end - 1, shift = 0; i >= start; i--, shift += 8) {
-      result |= (buf[i] & 0xFF) << shift;
-    }
-    return result;
-  }
-
-    private static byte[] imgSignature(ImageHeader imageHeader) {
+    private static byte[] imgSignature() {
         // I M G CR LF
-        // H W CT BT0 BT1 BT2 [BT4]
-        int width = imageHeader.width();
-        int height = imageHeader.height();
-        byte[] signature = new byte[13];
-        putIMG(signature);
-        putInt(signature, width, 3);
-        putInt(signature, height, 7);
-        signature[11] = 0x0D; // CR
-        signature[12] = 0x0A; // LF
-        return signature;
+        return "IMG\r\n".getBytes();
     }
-
-  private static void putIMG(byte[] bytes) {
-    if ("IMG".length() > bytes.length) {
-      throw new IllegalArgumentException("bytes not big enough");
-    }
-    for (int i = 0; i < "IMG".length(); i++) {
-      bytes[i] = (byte) "IMG".charAt(i);
-    }
-  }
-
-  private static void putInt(byte[] buf, int number, int start) {
-    if (start + 4 > buf.length) {
-      throw new IllegalArgumentException("buffer not big enough");
-    }
-    for (int i = start + 3; i >= start; i--) {
-      buf[i] = (byte)(0xFF & number);
-      number = number >> 8;
-    }
-  }
 
   public static void main(String[] args) throws IOException {
     if (args.length < 2) {

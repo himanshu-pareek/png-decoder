@@ -83,7 +83,7 @@ out/PNGDecoder.class: PNGDecoder.java out/ImageHeader.class out/PixelData.class 
 out/PNGImageHeader.class: PNGImageHeader.java out/ImageHeader.class
 	javac -d $(OUT_DIR) PNGImageHeader.java
 
-out/ImageHeader.class: ImageHeader.java
+out/ImageHeader.class: ImageHeader.java out/Util.class
 	javac -d $(OUT_DIR) ImageHeader.java
 
 out/PixelData.class: PixelData.java
