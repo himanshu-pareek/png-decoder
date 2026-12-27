@@ -41,8 +41,8 @@ public record PNGImageHeader(
       return new ImageHeader(
           width,
           height,
-          new int[]{bitDepth, bitDepth, bitDepth, bitDepth},
-          ColorType.RGBA
+          ColorType.RGBA,
+          new int[]{bitDepth, bitDepth, bitDepth, bitDepth}
       );
   }
 }

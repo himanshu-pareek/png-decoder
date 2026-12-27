@@ -67,7 +67,7 @@ dist-app: jar-app
 clean:
 	rm -rf $(OUT_DIR) $(DIST_DIR)
 
-png-viewer: out/PNGViewer.class out/PNGDecoder.class
+png-viewer: out/PNGViewer.class
 	java --module-path $(JAVAFX_SDK) --add-modules $(MODULES) -cp $(OUT_DIR) PNGViewer $(ARGS)
 
 png-decoder: out/PNGDecoder.class
@@ -77,7 +77,7 @@ out/PNGViewer.class: out/PNGDecoder.class out/PixelData.class out/Util.class PNG
 	@mkdir -p $(OUT_DIR)
 	javac -d $(OUT_DIR) --module-path $(JAVAFX_SDK) --add-modules $(MODULES) -cp $(OUT_DIR) PNGViewer.java
 
-out/PNGDecoder.class: PNGDecoder.java out/ImageHeader.class out/PixelData.class out/PNGImageHeader.class
+out/PNGDecoder.class: PNGDecoder.java out/ImageHeader.class out/PixelData.class out/PNGImageHeader.class out/Util.class
 	javac -d $(OUT_DIR) -cp $(OUT_DIR) PNGDecoder.java
 
 out/PNGImageHeader.class: PNGImageHeader.java out/ImageHeader.class

@@ -29,10 +29,10 @@ public class PNGDecoder {
 
   public void decode() throws IOException {
     // Signature
-    expect(input, new int[] {0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A});
+    Util.expect(input, new int[] {0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A});
     Chunk headerChunk = readChunk(input);
     assert headerChunk != null;
-    assertTrue(
+    Util.assertTrue(
         headerChunk.type().equals("IHDR"),
         "First chunk must be of type IHDR"
     );
@@ -78,8 +78,8 @@ public class PNGDecoder {
   }
 
   private void processpHYsChunk(Chunk chunk) {
-    int pPUX = toInt(chunk.data(), 0, 4);
-    int pPUY = toInt(chunk.data(), 4, 8);
+    int pPUX = Util.toInt(chunk.data(), 0, 4);
+    int pPUY = Util.toInt(chunk.data(), 4, 8);
     byte unit = chunk.data()[8];
     var ppd = new PhysicalPixelDimensions(
         pPUX,
@@ -222,48 +222,24 @@ public class PNGDecoder {
     this.inflater.end();
   }
 
-  // Returns null if nothing remains to read
-  private Chunk readChunk(InputStream is) throws IOException {
-    int chunkLen = readInt(is);
-    if (chunkLen == -1) {
-      return null;
+    // Returns null if nothing remains to read
+    private Chunk readChunk(InputStream is) throws IOException {
+        int len = Util.readInt(is, 4);
+        String type = Util.readString(is, 4);
+        byte[] data = Util.readBytes(is, len);
+        byte[] crc = Util.readBytes(is, 4);
+        return new Chunk(type, data, crc);
     }
-    String chunkType = readString(is, 4);
-    byte[] chunkBuf = new byte[chunkLen];
-    byte[] buf = new byte[4 * 1024];
-    int index = 0;
-    while (index < chunkBuf.length) {
-      int read = is.read(buf, 0, Math.min(buf.length, chunkBuf.length - index));
-      if (read <= 0) {
-        throw new RuntimeException("Unexpected end of file");
-      }
-      System.arraycopy(buf, 0, chunkBuf, index, read);
-      index += read;
-      currentPosition += read;
-    }
-    byte[] chunkChecksum = new byte[4];
-    if (is.read(chunkChecksum) != 4) {
-      throw new RuntimeException(
-          String.format(
-              "Expected %d bytes at offset %d",
-              chunkChecksum.length,
-              this.currentPosition
-          )
-      );
-    }
-    this.currentPosition += chunkChecksum.length;
-    return new Chunk(chunkType, chunkBuf, chunkChecksum);
-  }
 
   private PNGImageHeader processIHDRChunk(Chunk chunk) {
-    assertTrue(chunk.data().length == 13);
-    int width = toInt(chunk.data(), 0, 4);
-    int height = toInt(chunk.data(), 4, 8);
-    int bitDepth = toInt(chunk.data(), 8, 9);
-    int colorType = toInt(chunk.data(), 9, 10);
-    int compressionMethod = toInt(chunk.data(), 10, 11);
-    int filterMethod = toInt(chunk.data(), 11, 12);
-    int interlaceMethod = toInt(chunk.data(), 12, 13);
+    Util.assertTrue(chunk.data().length == 13);
+    int width = Util.toInt(chunk.data(), 0, 4);
+    int height = Util.toInt(chunk.data(), 4, 8);
+    int bitDepth = Util.toInt(chunk.data(), 8, 9);
+    int colorType = Util.toInt(chunk.data(), 9, 10);
+    int compressionMethod = Util.toInt(chunk.data(), 10, 11);
+    int filterMethod = Util.toInt(chunk.data(), 11, 12);
+    int interlaceMethod = Util.toInt(chunk.data(), 12, 13);
     return new PNGImageHeader(
         width,
         height,
@@ -273,105 +249,6 @@ public class PNGDecoder {
         filterMethod,
         interlaceMethod
     );
-  }
-
-  private int readInt(InputStream is) throws IOException {
-    byte[] lenBuf = new byte[4];
-    int res = is.read(lenBuf);
-    if (res == -1) {
-      return -1;
-    }
-    if (res != 4) {
-      throw new RuntimeException(
-          String.format("Expected 4 bytes at offset %d", this.currentPosition)
-      );
-    }
-    this.currentPosition += 4;
-    int len = toInt(lenBuf);
-    if (len < 0) {
-      throw new RuntimeException(
-          String.format(
-              "Negative chunkLen detected: %d. Bytes: %s",
-              len,
-              Arrays.toString(lenBuf)
-          )
-      );
-    }
-    return len;
-  }
-
-  private String readString(InputStream is, int len) throws IOException {
-    if (len <= 0) {
-      return "";
-    }
-    byte[] buf = new byte[len];
-    if (is.read(buf) != len) {
-      throw new RuntimeException(
-          String.format("Expected 4 bytes at offset %d", this.currentPosition)
-      );
-    }
-    this.currentPosition += len;
-    return new String(buf);
-  }
-
-  private static int toInt(byte[] buf) {
-    return toInt(buf, 0, buf.length);
-  }
-
-  private static int toInt(byte[] buf, int start, int end) {
-    int size = end - start;
-    assertTrue(size <= 4);
-    int result = 0;
-    for (int i = end - 1, shift = 0; i >= start; i--, shift += 8) {
-      result |= (buf[i] & 0xFF) << shift;
-    }
-    return result;
-  }
-
-  private void expect(InputStream is, int[] expected) throws IOException {
-    if (expected == null || expected.length == 0) {
-      return;
-    }
-    byte[] buf = new byte[expected.length];
-    for (int i = 0; i < buf.length; i++) {
-      buf[i] = (byte) expected[i];
-    }
-    expect(is, buf);
-  }
-
-  private void expect(InputStream is, byte[] expected) throws IOException {
-    if (expected == null || expected.length == 0) {
-      return;
-    }
-    byte[] buf = new byte[expected.length];
-    is.read(buf);
-    assertSame(expected, buf);
-  }
-
-  private static void assertTrue(boolean assertion) {
-    assertTrue(assertion, "Assertion failed");
-  }
-
-  private static void assertTrue(boolean assertion, String message) {
-    if (!assertion) {
-      throw new IllegalArgumentException(message);
-    }
-  }
-
-  private void assertSame(byte[] expected, byte[] actual) {
-    for (int i = 0; i < expected.length; i++) {
-      if (expected[i] != actual[i]) {
-        throw new IllegalArgumentException(
-            String.format(
-                "Expected %2X at offset %d, but got %2X",
-                expected[i],
-                this.currentPosition,
-                actual[i]
-            )
-        );
-      }
-      ++this.currentPosition;
-    }
   }
 }
 

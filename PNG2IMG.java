@@ -79,18 +79,19 @@ public class PNG2IMG {
     return result;
   }
 
-  private static byte[] imgSignature(ImageHeader imageHeader) {
-    // ['I', 'M', 'G', W3, W2, W1, W0, H3, H2, H1, H0, CR, LF]
-    int width = imageHeader.width();
-    int height = imageHeader.height();
-    byte[] signature = new byte[13];
-    putIMG(signature);
-    putInt(signature, width, 3);
-    putInt(signature, height, 7);
-    signature[11] = 0x0D; // CR
-    signature[12] = 0x0A; // LF
-    return signature;
-  }
+    private static byte[] imgSignature(ImageHeader imageHeader) {
+        // I M G CR LF
+        // H W CT BT0 BT1 BT2 [BT4]
+        int width = imageHeader.width();
+        int height = imageHeader.height();
+        byte[] signature = new byte[13];
+        putIMG(signature);
+        putInt(signature, width, 3);
+        putInt(signature, height, 7);
+        signature[11] = 0x0D; // CR
+        signature[12] = 0x0A; // LF
+        return signature;
+    }
 
   private static void putIMG(byte[] bytes) {
     if ("IMG".length() > bytes.length) {

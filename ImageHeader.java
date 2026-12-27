@@ -6,6 +6,6 @@ enum ColorType {
 record ImageHeader(
     int width,
     int height,
-    int[] bitDepth,
-    ColorType colorType
+    ColorType colorType,
+    int[] bitDepth
 ) {}
