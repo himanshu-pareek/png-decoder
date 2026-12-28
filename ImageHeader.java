@@ -1,3 +1,6 @@
+import java.io.*;
+import java.util.Arrays;
+
 enum ColorType {
     RGB,
     RGBA
@@ -23,5 +26,18 @@ record ImageHeader(
             res[12] = 0;
         }
         return res;
+    }
+
+    static ImageHeader from(InputStream is) throws IOException {
+        Util.expect(is, "IMG\r\n".getBytes());
+        int width = Util.readInt(is, 4);
+        int height = Util.readInt(is, 4);
+        ColorType colorType = Util.readInt(is, 1) == 0 ? ColorType.RGB : ColorType.RGBA;
+        byte[] bitDepth = Util.readBytes(is, 4);
+        return new ImageHeader(width, height, colorType, bitDepth);
+    }
+
+    @Override public String toString() {
+        return String.format("{ width: %d, height: %d, colorType: %s, bitDepth: %s }", width, height, colorType.name(), Arrays.toString(bitDepth));
     }
 }

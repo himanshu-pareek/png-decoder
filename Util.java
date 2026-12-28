@@ -94,6 +94,15 @@ public class Util {
         }
     }
 
+    static void expect(InputStream is, byte[] expected) throws IOException {
+        byte[] buf = readBytes(is, expected.length);
+        for (int i = 0; i < buf.length; i++) {
+            if (expected[i] != buf[i]) {
+                throw new RuntimeException(String.format("Expected: %X, but got: %X", expected[i], buf[i]));
+            }
+        }
+    }
+
     static void assertTrue(boolean assertion) {
         assertTrue(assertion, "Assertion failed");
     }
