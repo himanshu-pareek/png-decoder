@@ -6,6 +6,9 @@ public class PNGEncoder {
     }
 
     byte[] encode() {
+        // Convert RefImage into a PNGImage
+        PNGImage pngImage = PNGImage.from(this.ref);
+        System.out.println("pngImage: " + pngImage);
         return new byte[]{};
     }
 }

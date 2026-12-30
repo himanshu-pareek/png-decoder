@@ -39,4 +39,8 @@ class RefImage {
     @Override public String toString() {
         return String.format("{ header: %s, rows: %d, cols: %d }", header.toString(), data.length, data[0].length);
     }
+
+    ImageHeader getHeader() {
+        return this.header;
+    }
 }

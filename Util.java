@@ -112,4 +112,9 @@ public class Util {
             throw new IllegalArgumentException(message);
         }
     }
+
+    static int maxValueForBits(byte n) {
+        assertTrue(n == 8, "Only bitDepth 8 is supported for now");
+        return (1 << n) - 1;
+    }
 }

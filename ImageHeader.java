@@ -40,4 +40,8 @@ record ImageHeader(
     @Override public String toString() {
         return String.format("{ width: %d, height: %d, colorType: %s, bitDepth: %s }", width, height, colorType.name(), Arrays.toString(bitDepth));
     }
+
+    int getMaxAlpha() {
+        return Util.maxValueForBits(bitDepth[3]);
+    }
 }

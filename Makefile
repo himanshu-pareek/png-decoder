@@ -101,7 +101,7 @@ out/Util.class: Util.java
 img2png: out/IMG2PNG.class
 	java -cp $(OUT_DIR) IMG2PNG $(ARGS)
 
-out/IMG2PNG.class: IMG2PNG.java out/PNGEncoder.class out/Util.class out/RefImage.class
+out/IMG2PNG.class: IMG2PNG.java out/PNGEncoder.class out/Util.class out/RefImage.class out/PNGImage.class
 	javac -d $(OUT_DIR) IMG2PNG.java
 
 out/PNGEncoder.class: PNGEncoder.java out/RefImage.class
