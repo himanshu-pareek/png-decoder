@@ -1,8 +1,8 @@
 enum PNGColorType {
     GRAY(0),
-    GRAY_ALPHA(2),
+    RGB(2),
     INDEXED(3),
-    RGB(4),
+    GRAY_ALPHA(4),
     RGBA(6);
     
     private final int value;
