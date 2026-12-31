@@ -71,6 +71,9 @@ public class PNGDecoder {
             case "IEND":
                 processIENDChunk(chunk);
                 break;
+            case "PLTE":
+                processPLTEChunk(chunk);
+                break;
             default:
                 if (chunk.isAncillary()) {
                     System.out.println("Skipping ancillary chunk of type: " + chunk.type());
@@ -150,13 +153,28 @@ public class PNGDecoder {
     }
   }
 
+    private byte[][] colorPalette;
+    private void processPLTEChunk(Chunk chunk) {
+        Util.assertTrue(chunk.data().length % 3 == 0, "Palette's length must be divisible by 3");
+        System.out.println(chunk);
+        int n = chunk.data().length / 3;
+        this.colorPalette = new byte[n][3];
+        for (int i = 0; i < n; ++i) {
+            for (int j = 0; j < 3; ++j) {
+                this.colorPalette[i][j] = chunk.data()[3 * i + j];
+            }
+        }
+    }
+
   private void processScanline(int scanlineNo, byte[] scanline) {
     if (this.imageHeader.colorType() == 2) { // RGB
       processRGBScanline(scanlineNo, scanline);
     } else if (this.imageHeader.colorType() == 6) { // RGBA
         processRGBAScanline(scanlineNo, scanline);
+    } else if (this.imageHeader.colorType() == 3) { // Indexed
+        processIndexedScanline(scanlineNo, scanline);
     } else {
-      throw new RuntimeException(
+        throw new RuntimeException(
           "Unsupported colortype: " + imageHeader.colorType()
       );
     }
@@ -204,6 +222,31 @@ public class PNGDecoder {
             );
         }
     }
+
+    private void processIndexedScanline(
+        int scanlineNo,
+        byte[] scanline
+    ) {
+        if (imageHeader.interlaceMethod() == 0) {
+            List<PixelData> pixels = new ArrayList<>();
+            for (int i = 0; i < scanline.length; ++i) {
+                int paletteIndex = 0xFF & scanline[i];
+                pixels.add(new PixelData(new PixelPosition(i, scanlineNo),
+                        new PixelColor(
+                            0xFF & this.colorPalette[paletteIndex][0],
+                            0xFF & this.colorPalette[paletteIndex][1],
+                            0xFF & this.colorPalette[paletteIndex][2],
+                            0xFF
+                        )));
+            }
+            this.dataConsumer.accept(pixels);
+        } else {
+            throw new RuntimeException(
+                "Unsupported interlace method: " + imageHeader.interlaceMethod()
+            );
+        }
+    }
+
 
   private void defilter(byte filterType, byte[] result, byte[] previous) {
     // System.out.printf("Defiltering with filterType: %d\n", filterType);

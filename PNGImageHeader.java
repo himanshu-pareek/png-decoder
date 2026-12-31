@@ -11,10 +11,12 @@ public record PNGImageHeader(
 
     public PNGImageHeader {
         Util.assertTrue(bitDepth == 8, "Unsupported bitDepth: " + bitDepth);
-        Util.assertTrue(colorType == 2 || colorType == 6, "Unsupported colorType: " + colorType);
+        Util.assertTrue(colorType == 2 || colorType == 6 || colorType == 3, "Unsupported colorType: " + colorType);
         Util.assertTrue(compressionMethod == 0, "Unsupported compressionMethod: " + compressionMethod);
         Util.assertTrue(filterMethod == 0, "Unsupported filterMethod: " + filterMethod);
         Util.assertTrue(interlaceMethod == 0, "Unsupported interlaceMethod: " + interlaceMethod);
+
+        Util.assertTrue(colorType != 3 || bitDepth == 8);
     }
 
   int scanlineLength() {
