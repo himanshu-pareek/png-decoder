@@ -54,29 +54,33 @@ public class PNGDecoder {
   }
 
 
-  private void process(Chunk chunk) {
-    switch (chunk.type()) {
-      case "IHDR":
-        processIHDRChunk(chunk);
-        break;
-      case "pHYs":
-        processpHYsChunk(chunk);
-        break;
-      case "tIME":
-        processtIMEChunk(chunk);
-        break;
-      case "IDAT":
-        processIDATChunk(chunk);
-        break;
-      case "IEND":
-        processIENDChunk(chunk);
-        break;
-      default:
-        throw new IllegalArgumentException(
-            "Chunk type " + chunk.type() + " is not supported"
-        );
+    private void process(Chunk chunk) {
+        switch (chunk.type()) {
+            case "IHDR":
+                processIHDRChunk(chunk);
+                break;
+            case "pHYs":
+                processpHYsChunk(chunk);
+                break;
+            case "tIME":
+                processtIMEChunk(chunk);
+                break;
+            case "IDAT":
+                processIDATChunk(chunk);
+                break;
+            case "IEND":
+                processIENDChunk(chunk);
+                break;
+            default:
+                if (chunk.isAncillary()) {
+                    System.out.println("Skipping ancillary chunk of type: " + chunk.type());
+                } else {
+                    throw new IllegalArgumentException(
+                        "Chunk type " + chunk.type() + " is not supported"
+                    );
+                }
+        }
     }
-  }
 
   private void processpHYsChunk(Chunk chunk) {
     int pPUX = Util.toInt(chunk.data(), 0, 4);
@@ -148,7 +152,9 @@ public class PNGDecoder {
 
   private void processScanline(int scanlineNo, byte[] scanline) {
     if (this.imageHeader.colorType() == 2) { // RGB
-      processTrueColorScanline(scanlineNo, scanline);
+      processRGBScanline(scanlineNo, scanline);
+    } else if (this.imageHeader.colorType() == 6) { // RGBA
+        processRGBAScanline(scanlineNo, scanline);
     } else {
       throw new RuntimeException(
           "Unsupported colortype: " + imageHeader.colorType()
@@ -156,7 +162,7 @@ public class PNGDecoder {
     }
   }
 
-  private void processTrueColorScanline(
+  private void processRGBScanline(
       int scanlineNo,
       byte[] scanline
   ) {
@@ -174,6 +180,30 @@ public class PNGDecoder {
       );
     }
   }
+
+    private void processRGBAScanline(int scanlineNo, byte[] scanline) {
+        if (imageHeader.interlaceMethod() == 0) {
+            List<PixelData> pixels = new ArrayList<>();
+            for (int i = 0; i < scanline.length; i += 4) {
+                pixels.add(
+                    new PixelData(
+                        new PixelPosition(i / 4, scanlineNo),
+                        new PixelColor(
+                            0xFF & scanline[i],
+                            0xFF & scanline[i + 1],
+                            0xFF & scanline[i + 2],
+                            0xFF & scanline[i + 3]
+                        )
+                    )
+                );
+            }
+            this.dataConsumer.accept(pixels);
+        } else {
+            throw new RuntimeException(
+                "Unsupported interlace method: " + imageHeader.interlaceMethod()
+            );
+        }
+    }
 
   private void defilter(byte filterType, byte[] result, byte[] previous) {
     // System.out.printf("Defiltering with filterType: %d\n", filterType);
@@ -263,6 +293,11 @@ record Chunk(String type, byte[] data, byte[] checksum) {
         Arrays.toString(checksum)
     );
   }
+
+  public boolean isAncillary() {
+      char c = type.charAt(0);
+      return c >= 'a' && c <= 'z';
+  }
 }
 
 enum PixelUnitSpecifier {
@@ -270,5 +305,4 @@ enum PixelUnitSpecifier {
   METER,
 }
 
-record PhysicalPixelDimensions(int pPUX, int pPUY, PixelUnitSpecifier unit) {
-}
+record PhysicalPixelDimensions(int pPUX, int pPUY, PixelUnitSpecifier unit) {}

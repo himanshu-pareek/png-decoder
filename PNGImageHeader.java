@@ -9,6 +9,14 @@ public record PNGImageHeader(
 ) {
   // TODO: Add validations for image header
 
+    public PNGImageHeader {
+        Util.assertTrue(bitDepth == 8, "Unsupported bitDepth: " + bitDepth);
+        Util.assertTrue(colorType == 2 || colorType == 6, "Unsupported colorType: " + colorType);
+        Util.assertTrue(compressionMethod == 0, "Unsupported compressionMethod: " + compressionMethod);
+        Util.assertTrue(filterMethod == 0, "Unsupported filterMethod: " + filterMethod);
+        Util.assertTrue(interlaceMethod == 0, "Unsupported interlaceMethod: " + interlaceMethod);
+    }
+
   int scanlineLength() {
     if (interlaceMethod == 0) {
       return (int) Math.ceil(
@@ -26,11 +34,11 @@ public record PNGImageHeader(
 
   int samplesPerPixel() {
     return switch (colorType) {
-      case 0 -> 1;
-      case 2 -> 3;
-      case 3 -> 1;
-      case 4 -> 2;
-      case 6 -> 4;
+        case 0 -> 1; // GRAYSCALE
+        case 2 -> 3; // RGB
+        case 3 -> 1; // INDEXED
+        case 4 -> 2; // GRAYSCALE_ALPHA
+        case 6 -> 4; // RGBA
       default -> throw new RuntimeException(
           "Unsupported colorType: " + colorType
       );
