@@ -35,6 +35,7 @@ public class PNGDecoder {
         "First chunk must be of type IHDR"
     );
     imageHeader = processIHDRChunk(headerChunk);
+    System.out.println("PNG Image Header: " + this.imageHeader);
     headerConsumer.accept(imageHeader.forReference());
 
     this.previousScanline = new byte[imageHeader.scanlineLength()];
@@ -156,7 +157,7 @@ public class PNGDecoder {
     private byte[][] colorPalette;
     private void processPLTEChunk(Chunk chunk) {
         Util.assertTrue(chunk.data().length % 3 == 0, "Palette's length must be divisible by 3");
-        System.out.println(chunk);
+        // System.out.println(chunk);
         int n = chunk.data().length / 3;
         this.colorPalette = new byte[n][3];
         for (int i = 0; i < n; ++i) {
@@ -164,15 +165,23 @@ public class PNGDecoder {
                 this.colorPalette[i][j] = chunk.data()[3 * i + j];
             }
         }
+        // System.out.printf("Created ColorPalette with %d entries\n", colorPalette.length);
+        // for (byte[] entry: colorPalette) {
+        //     for (byte sample: entry) {
+        //         System.out.print((0xFF & sample) + " ");
+        //     }
+        //     System.out.println();
+        // }
     }
 
   private void processScanline(int scanlineNo, byte[] scanline) {
+      int[] sl = deserialize(scanline, this.imageHeader.bitDepth());
     if (this.imageHeader.colorType() == 2) { // RGB
-      processRGBScanline(scanlineNo, scanline);
+      processRGBScanline(scanlineNo, sl);
     } else if (this.imageHeader.colorType() == 6) { // RGBA
-        processRGBAScanline(scanlineNo, scanline);
+        processRGBAScanline(scanlineNo, sl);
     } else if (this.imageHeader.colorType() == 3) { // Indexed
-        processIndexedScanline(scanlineNo, scanline);
+        processIndexedScanline(scanlineNo, sl);
     } else {
         throw new RuntimeException(
           "Unsupported colortype: " + imageHeader.colorType()
@@ -180,9 +189,35 @@ public class PNGDecoder {
     }
   }
 
+    private int[] deserialize(byte[] buf, int bitDepth) {
+        Util.assertTrue(bitDepth <= 16 && (bitDepth & (bitDepth - 1)) == 0, "Invalid bitDepth: " + bitDepth);
+        int n = (int) Math.ceil(buf.length * 8 / bitDepth);
+        int[] result = new int[n];
+        if (bitDepth == 8) {
+            for (int i = 0; i < n; i++) {
+                result[i] = Util.toInt(buf, i, i + 1);
+            }
+        } else if (bitDepth == 16) {
+            for (int i = 0; i < n; i += 2) {
+                result[i / 2] = Util.toInt(buf, i, Math.min(i + 2, n));
+            }
+        } else {
+            int m = 8 / bitDepth;
+            int mask = (1 << bitDepth) - 1;
+            for (int i = 0; i < buf.length; i++) {
+                int b = 0xFF & buf[i];
+                for (int j = m * (i + 1) - 1; j >= m * i; --j) {
+                    result[j] = mask & b;
+                    b = b >> bitDepth;
+                }
+            }
+        }
+        return result;
+    }
+
   private void processRGBScanline(
       int scanlineNo,
-      byte[] scanline
+      int[] scanline
   ) {
     if (imageHeader.interlaceMethod() == 0) {
       List<PixelData> pixels = new ArrayList<>();
@@ -199,7 +234,7 @@ public class PNGDecoder {
     }
   }
 
-    private void processRGBAScanline(int scanlineNo, byte[] scanline) {
+    private void processRGBAScanline(int scanlineNo, int[] scanline) {
         if (imageHeader.interlaceMethod() == 0) {
             List<PixelData> pixels = new ArrayList<>();
             for (int i = 0; i < scanline.length; i += 4) {
@@ -223,10 +258,19 @@ public class PNGDecoder {
         }
     }
 
+    private void printUBytes(byte[] buf) {
+        for (byte b : buf) {
+            System.out.printf("%d ", (0xFF & b));
+        }
+        System.out.println();
+    }
+
     private void processIndexedScanline(
         int scanlineNo,
-        byte[] scanline
+        int[] scanline
     ) {
+        // System.out.printf("%d: %d\n", scanlineNo, scanline.length);
+        // printUBytes(scanline);
         if (imageHeader.interlaceMethod() == 0) {
             List<PixelData> pixels = new ArrayList<>();
             for (int i = 0; i < scanline.length; ++i) {
@@ -250,7 +294,8 @@ public class PNGDecoder {
 
   private void defilter(byte filterType, byte[] result, byte[] previous) {
     // System.out.printf("Defiltering with filterType: %d\n", filterType);
-    int bpp = this.imageHeader.samplesPerPixel();
+      int bpp = this.imageHeader.scanlineDiff();
+      // System.out.println("bpp: " + bpp);
     for (int i = 0; i < result.length; i++) {
       int x = 0xFF & result[i];
       int a = i < bpp ? 0 : 0xFF & result[i - bpp];
